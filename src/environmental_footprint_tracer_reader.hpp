@@ -20,7 +20,8 @@ struct BatsimContext;
 class EnvironmentalTraceReader {
 public:
     /**
-     * @brief Constructor. Opens the file and schedules carbon intensity, water intensity, PUE, and WUE update events immediately. Fixed embodied inventory is configured through the platform and cannot be replaced through this trace API.
+     * @brief Constructor. Opens the file and schedules its events immediately: carbon intensity, water intensity, PUE, and WUE updates for a zone,
+     *        and additional embodied carbon or water for a host whose hardware is replaced.
      * @param filename Path to the CSV trace file.
      * @param context  The Batsim context used to notify environmental changes.
      */

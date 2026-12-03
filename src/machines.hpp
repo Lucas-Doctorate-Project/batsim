@@ -263,16 +263,16 @@ public:
     long double total_wattmin(const BatsimContext * context) const;
 
      /**
-     * @brief Computes and returns the accumulated operational carbon emissions of all computing machines
+     * @brief Computes and returns the total carbon footprint of all computing machines
      * @param[in] context The Batsim context
-     * @return The operational carbon footprint (gCO2e), or -1 if disabled. The existing total name is retained as a compatibility alias and excludes embodied inventory.
+     * @return The operational plus embodied carbon footprint (gCO2e), or -1 if disabled
      */
-    long double total_carbon_footprint(const BatsimContext * context) const;    
+    long double total_carbon_footprint(const BatsimContext * context) const;
 
     /**
-     * @brief Computes and returns the accumulated operational water footprint of all computing machines
+     * @brief Computes and returns the total water footprint of all computing machines
      * @param[in] context The Batsim context
-     * @return The on-site plus off-site operational water footprint (L), or -1 if disabled. The existing total name is retained as a compatibility alias and excludes embodied inventory.
+     * @return The on-site plus off-site plus embodied water footprint (L), or -1 if disabled
      */
     long double total_water_footprint(const BatsimContext * context) const;
 
@@ -312,18 +312,18 @@ public:
     long double total_water_embodied(const BatsimContext * context) const;
 
     /**
-     * @brief Computes and returns the operational carbon footprint of all hosts in a NetZone
+     * @brief Computes and returns the total carbon footprint of all hosts in a NetZone
      * @param[in] context The Batsim context
      * @param[in] zone_name The name of the NetZone
-     * @return The operational carbon footprint (gCO2e), or -1 if environmental footprint is not enabled
+     * @return The operational plus embodied carbon footprint (gCO2e), or -1 if environmental footprint is not enabled
      */
     long double zone_carbon_footprint(const BatsimContext * context, const std::string & zone_name) const;
 
     /**
-     * @brief Computes and returns the operational water footprint of all hosts in a NetZone
+     * @brief Computes and returns the total water footprint of all hosts in a NetZone
      * @param[in] context The Batsim context
      * @param[in] zone_name The name of the NetZone
-     * @return The on-site plus off-site operational water footprint (L), or -1 if environmental footprint is not enabled
+     * @return The on-site plus off-site plus embodied water footprint (L), or -1 if environmental footprint is not enabled
      */
     long double zone_water_footprint(const BatsimContext * context, const std::string & zone_name) const;
 

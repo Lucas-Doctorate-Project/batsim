@@ -589,7 +589,8 @@ void server_on_sched_tell_me_carbon_footprint(ServerData * data,
         "machines but environmental footprint simulation is not enabled. "
         "Try --help to enable it.");
 
-    double total_operational_carbon = static_cast<double>(data->context->machines.total_carbon_footprint(data->context));
+    // Schedulers get operational carbon only: embodied carbon is not something they can act on.
+    double total_operational_carbon = static_cast<double>(data->context->machines.total_carbon_operational(data->context));
 
     data->context->proto_writer->append_answer_carbon_footprint(total_operational_carbon, simgrid::s4u::Engine::get_clock());
 }
@@ -604,7 +605,9 @@ void server_on_sched_tell_me_water_footprint(ServerData * data,
         "machines but environmental footprint simulation is not enabled. "
         "Try --help to enable it.");
 
-    double total_operational_water = static_cast<double>(data->context->machines.total_water_footprint(data->context));
+    // Schedulers get operational water only: embodied water is not something they can act on.
+    double total_operational_water = static_cast<double>(data->context->machines.total_water_onsite(data->context)
+                                                       + data->context->machines.total_water_offsite(data->context));
 
     data->context->proto_writer->append_answer_water_footprint(total_operational_water, simgrid::s4u::Engine::get_clock());
 }

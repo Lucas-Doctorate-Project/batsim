@@ -10,11 +10,15 @@
 
 #include "context.hpp"
 
+#include <cmath>
 #include <fstream>
 #include <sstream>
 #include <iostream>
 #include <stdexcept>
 #include <queue>
+
+static const std::string ADDITIONAL_EMBODIED_CARBON = "additional_embodied_carbon"; // g CO2e
+static const std::string ADDITIONAL_EMBODIED_WATER  = "additional_embodied_water";  // L
 
 static simgrid::s4u::NetZone* find_zone_by_name(const std::string& name) {
     std::queue<simgrid::s4u::NetZone*> q;
@@ -25,6 +29,40 @@ static simgrid::s4u::NetZone* find_zone_by_name(const std::string& name) {
         for (auto* child : z->get_children()) q.push(child);
     }
     return nullptr;
+}
+
+static bool is_embodied_addition(const std::string& property)
+{
+    return property == ADDITIONAL_EMBODIED_CARBON || property == ADDITIONAL_EMBODIED_WATER;
+}
+
+/**
+ * @brief Schedules a hardware replacement: after `delay` seconds, adds `amount` of embodied carbon (g CO2e) or water (L)
+ *        to the named host only. Unlike intensity rows, the target is a host, not a zone.
+ */
+static void schedule_embodied_addition(const std::string& host_name, const std::string& property,
+                                       const std::string& amount_str, double delay)
+{
+    simgrid::s4u::Host* host = simgrid::s4u::Host::by_name_or_null(host_name);
+    xbt_assert(host != nullptr, "env trace: '%s' is not a host name (%s rows target a host)",
+               host_name.c_str(), property.c_str());
+
+    double amount = std::stod(amount_str);
+    xbt_assert(std::isfinite(amount) && amount >= 0,
+               "env trace: %s for host '%s' must be a finite non-negative amount, got '%s'",
+               property.c_str(), host_name.c_str(), amount_str.c_str());
+
+    bool is_carbon = (property == ADDITIONAL_EMBODIED_CARBON);
+    host->add_actor(
+        "env_host_add_" + host_name,
+        [delay, host, is_carbon, amount]() {
+            simgrid::s4u::this_actor::sleep_for(delay);
+            if (is_carbon)
+                sg_host_add_carbon_embodied_footprint(host, amount);
+            else
+                sg_host_add_water_embodied_footprint(host, amount);
+        }
+    );
 }
 
 EnvironmentalTraceReader::EnvironmentalTraceReader(const std::string& filename, BatsimContext* context)
@@ -53,13 +91,18 @@ void EnvironmentalTraceReader::read_trace(const std::string& filename)
             std::string property_to_update = tokens[2];
             std::string new_values_str = tokens[3];
 
+            double delay = timestamp - simgrid::s4u::Engine::get_clock();
+            if (delay < 0) delay = 0;
+
+            if (is_embodied_addition(property_to_update)) {
+                schedule_embodied_addition(host_name, property_to_update, new_values_str, delay);
+                continue;
+            }
+
             simgrid::s4u::NetZone* zone = find_zone_by_name(host_name);
             xbt_assert(zone != nullptr,
                 "env trace: '%s' is not a zone name", host_name.c_str());
             auto hosts = zone->get_all_hosts();
-
-            double delay = timestamp - simgrid::s4u::Engine::get_clock();
-            if (delay < 0) delay = 0;
 
             std::string zone_name = host_name;
             simgrid::s4u::Actor::create(
@@ -73,7 +116,10 @@ void EnvironmentalTraceReader::read_trace(const std::string& filename)
             );
 
         } catch (const std::exception& e) {
-            std::cerr << "Error parsing environmental trace line: " << line 
+            // Skipping a replacement would silently change the embodied totals, so those rows abort instead.
+            xbt_assert(!is_embodied_addition(tokens[2]),
+                "env trace: invalid hardware replacement row '%s': %s", line.c_str(), e.what());
+            std::cerr << "Error parsing environmental trace line: " << line
                       << "\nReason: " << e.what() << std::endl;
         }
     }

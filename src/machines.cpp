@@ -470,7 +470,7 @@ long double Machines::total_carbon_footprint(const BatsimContext *context) const
     {
         for (const Machine * m : _machines)
         {
-            total_carbon_footprint += static_cast<long double>(sg_host_get_carbon_operational_footprint(m->host));
+            total_carbon_footprint += static_cast<long double>(sg_host_get_carbon_footprint(m->host));
         }
     }
     else
@@ -489,8 +489,7 @@ long double Machines::total_water_footprint(const BatsimContext *context) const
     {
         for (const Machine * m : _machines)
         {
-            total_water_footprint += static_cast<long double>(sg_host_get_water_onsite_footprint(m->host));
-            total_water_footprint += static_cast<long double>(sg_host_get_water_offsite_footprint(m->host));
+            total_water_footprint += static_cast<long double>(sg_host_get_water_footprint(m->host));
         }
     }
     else
@@ -576,7 +575,7 @@ long double Machines::zone_carbon_footprint(const BatsimContext *context, const 
     xbt_assert(zone != nullptr, "zone_carbon_footprint: NetZone '%s' not found", zone_name.c_str());
     long double total = 0;
     for (auto* host : zone->get_all_hosts())
-        total += static_cast<long double>(sg_host_get_carbon_operational_footprint(host));
+        total += static_cast<long double>(sg_host_get_carbon_footprint(host));
     return total;
 }
 
@@ -588,10 +587,7 @@ long double Machines::zone_water_footprint(const BatsimContext *context, const s
     xbt_assert(zone != nullptr, "zone_water_footprint: NetZone '%s' not found", zone_name.c_str());
     long double total = 0;
     for (auto* host : zone->get_all_hosts())
-    {
-        total += static_cast<long double>(sg_host_get_water_onsite_footprint(host));
-        total += static_cast<long double>(sg_host_get_water_offsite_footprint(host));
-    }
+        total += static_cast<long double>(sg_host_get_water_footprint(host));
     return total;
 }
 
